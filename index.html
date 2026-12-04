@@ -120,6 +120,7 @@ main{padding:0}
 <h2>Prehľad podľa referencií</h2>
 <div id="summary"><p class="small">Report sa zobrazí po zadaní údajov.</p></div>
 <div class="actions no-print">
+<button class="primary" onclick="window.print()">Vytlačiť report</button>
 <button class="secondary" id="clearBtn" onclick="clearAll()">Vymazať všetky údaje</button>
 </div>
 </section>
@@ -226,7 +227,7 @@ function render(){
         <div class="actions no-print">
           <button class="secondary" onclick="addEntry(${ref.id})">+ Pridať ďalší záznam / paletu</button>
         </div>
-        <div class="result">
+        <div class="result" id="result-${ref.id}">
           Spolu: ${data.pieces.toLocaleString("sk-SK")} kusov
           • Čas: ${formatTime(data.roundedMinutes)} h
         </div>
@@ -245,6 +246,8 @@ function calculate(){
   const rows=references.map(ref=>{
     const d=referenceData(ref);
     totalPieces+=d.pieces;
+    const resEl=document.getElementById("result-"+ref.id);
+    if(resEl) resEl.textContent="Spolu: "+d.pieces.toLocaleString("sk-SK")+" kusov • Čas: "+formatTime(d.roundedMinutes)+" h";
     totalMinutes+=d.roundedMinutes;
     return `<tr>
       <td>${escapeHTML(ref.name)}</td>
@@ -326,3 +329,4 @@ load();
 </script>
 </body>
 </html>
+  
