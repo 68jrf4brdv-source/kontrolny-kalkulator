@@ -1,161 +1,587 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="sk">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101827">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kontrolný plán">
-<title>Kontrolný kalkulátor</title>
-<link rel="manifest" href="manifest.json">
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#111827">
+
+<title>Pracovný report</title>
+
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#2a3a53;--muted:#9aabc2;--text:#f4f7fb;--accent:#67d5b5;--red:#ff7777;--yellow:#f4c66a}
+
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(180deg,#101b2c 0,#0b1220 360px);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
-main{width:min(980px,100%);margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
-.eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
-h1{font-size:clamp(25px,5vw,34px);line-height:1.1;margin:4px 0 0;letter-spacing:-.04em}
-.sub{color:var(--muted);margin:7px 0 0;font-size:13px}
-.pill{border:1px solid #31564f;color:var(--accent);background:#14332f;padding:7px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
-.card{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 12px 30px #0002}
-.section-title{font-weight:750;margin:0 0 13px;font-size:15px}
-label{display:block;color:var(--muted);font-size:12px;font-weight:650;margin-bottom:7px}
-input{width:100%;min-width:0;background:#0d1727;color:var(--text);border:1px solid #344760;border-radius:11px;padding:12px;font:inherit;outline:none}
-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #67d5b522}
-input[type=number]{font-variant-numeric:tabular-nums}
-.hours-wrap{display:flex;align-items:center;gap:10px;max-width:260px}
-.hours-wrap input{font-size:21px;font-weight:750}
-.unit{color:var(--muted);font-size:13px}
-.table-head,.product-row{display:grid;grid-template-columns:minmax(90px,1.3fr) minmax(75px,.8fr) minmax(75px,.8fr) minmax(85px,.9fr) 36px;gap:8px;align-items:center}
-.table-head{color:var(--muted);font-size:11px;font-weight:700;padding:0 3px 8px}
-.product-row{padding:9px 0;border-top:1px solid #26364d}
-.product-row input{padding:10px 8px;font-size:14px}
-.product-row .result{font-weight:750;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.remove{border:0;background:#2c2430;color:#ff9b9b;border-radius:9px;width:34px;height:36px;font-size:20px;cursor:pointer}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
-button{font:inherit;cursor:pointer}
-.primary,.secondary{border-radius:11px;padding:11px 14px;font-weight:750}
-.primary{border:0;background:var(--accent);color:#08221c}
-.secondary{border:1px solid #40536d;background:#1a2940;color:var(--text)}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.metric{background:#0d1727;border:1px solid #26364d;border-radius:13px;padding:13px}
-.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
-.metric strong{font-size:clamp(17px,3.8vw,23px);font-variant-numeric:tabular-nums}
-.progress-track{height:11px;background:#26364d;border-radius:99px;overflow:hidden;margin:12px 0 7px}
-.progress-fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s}
-.status{font-size:13px;color:var(--muted)}
-.status.over{color:var(--red);font-weight:750}
-.status.ok{color:var(--accent);font-weight:750}
-.note{font-size:12px;color:var(--muted);margin:12px 2px 0}
-footer{text-align:center;color:#71839d;font-size:11px;margin:20px 0 0}
-@media(max-width:560px){
- main{padding-left:12px;padding-right:12px}
- .card{padding:14px}
- .table-head,.product-row{grid-template-columns:minmax(75px,1.1fr) minmax(62px,.75fr) minmax(62px,.75fr) minmax(66px,.8fr) 32px;gap:5px}
- .table-head{font-size:10px}
- .product-row input{padding:10px 5px;font-size:13px}
- .product-row .result{font-size:12px}
- .remove{width:30px}
- .metrics{grid-template-columns:1fr 1fr}
- .metric:last-child{grid-column:span 2}
+
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+
+header{background:#111827;color:white;padding:22px 16px;text-align:center}
+
+header h1{margin:0 0 6px;font-size:23px}
+
+header p{margin:0;color:#cbd5e1;font-size:13px}
+
+main{max-width:760px;margin:auto;padding:16px}
+
+.card{background:white;border-radius:14px;padding:17px;margin-bottom:15px;box-shadow:0 2px 9px #0000000c}
+
+h2{font-size:17px;margin:0 0 14px}
+
+label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}
+
+input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:white}
+
+input:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
+
+button{border:0;border-radius:9px;padding:12px 14px;font-size:14px;font-weight:bold;cursor:pointer}
+
+.primary{background:#2563eb;color:white}
+
+.secondary{background:#e2e8f0;color:#172033}
+
+.danger{background:#fee2e2;color:#991b1b}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+
+.reference{border:1px solid #dbe3ee;border-radius:12px;padding:14px;margin-top:13px}
+
+.reference-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+.reference-head h3{margin:0;font-size:16px}
+
+.entry{background:#f8fafc;padding:12px;border-radius:9px;margin-top:10px}
+
+.entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+
+.small{font-size:12px;color:#64748b}
+
+.result{font-size:14px;font-weight:bold;margin-top:10px;color:#166534}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.stat{background:#f8fafc;padding:13px;border-radius:10px}
+
+.stat span{display:block;color:#64748b;font-size:12px}
+
+.stat strong{display:block;font-size:23px;margin-top:5px}
+
+.progress{height:11px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin-top:12px}
+
+.bar{height:100%;background:#2563eb;width:0%;transition:width .2s}
+
+.status{font-size:13px;margin-top:8px;font-weight:bold}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+
+td,th{padding:9px 5px;border-bottom:1px solid #e2e8f0;text-align:left}
+
+th{color:#64748b}
+
+.total{font-size:24px;font-weight:bold;color:#166534}
+
+footer{text-align:center;color:#94a3b8;font-size:12px;padding:20px}
+
+@media(max-width:420px){.entry-grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}
+
+@media print{
+
+body{background:white}
+
+header{background:white;color:black}
+
+header p{color:#555}
+
+.no-print,button{display:none!important}
+
+.card,.reference{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+
+main{padding:0}
+
 }
+
 </style>
+
 </head>
+
 <body>
-<main>
+
 <header>
- <div><div class="eyebrow">Výrobný nástroj</div><h1>Kontrolný kalkulátor</h1><p class="sub">Plánovanie kontrolného času podľa noriem</p></div>
- <span class="pill">BEZPLATNÁ VERZIA</span>
+
+<h1>Pracovný report</h1>
+
+<p>Výpočet odpracovaného času podľa normy</p>
+
 </header>
 
+<main>
+
 <section class="card">
- <h2 class="section-title">Dostupný pracovný čas</h2>
- <label for="available">Koľko hodín máš na kontrolu?</label>
- <div class="hours-wrap"><input id="available" type="number" min="0" step="0.25" inputmode="decimal" value="7.5"><span class="unit">hodín</span></div>
+
+<h2>Plánovaný pracovný čas</h2>
+
+<div class="entry-grid">
+
+<div>
+
+<label for="planH">Hodiny</label>
+
+<input id="planH" type="number" min="0" value="7">
+
+</div>
+
+<div>
+
+<label for="planM">Minúty</label>
+
+<input id="planM" type="number" min="0" max="59" value="30">
+
+</div>
+
+</div>
+
+</section>
+
+<section class="card no-print">
+
+<h2>Pridať referenciu</h2>
+
+<label for="refName">Názov / číslo referencie</label>
+
+<input id="refName" placeholder="Napr. A123">
+
+<label for="refNorm">Norma v sekundách na kus</label>
+
+<input id="refNorm" type="number" min="0.01" step="any" placeholder="Napr. 27">
+
+<div class="actions">
+
+<button class="primary" onclick="addReference()">+ Pridať referenciu</button>
+
+</div>
+
 </section>
 
 <section class="card">
- <h2 class="section-title">Kontrolované výrobky</h2>
- <div class="table-head"><span>Referencia</span><span>Norma<br>(s/kus)</span><span>Počet<br>kusov</span><span style="text-align:right">Čas (h)</span><span></span></div>
- <div id="rows"></div>
- <div class="actions">
-  <button class="primary" id="add">＋ Pridať referenciu</button>
-  <button class="secondary" id="reset">Vymazať všetko</button>
- </div>
- <p class="note">Čas sa počíta automaticky: norma × počet kusov ÷ 3 600.</p>
+
+<h2>Výrobné záznamy</h2>
+
+<div id="references">
+
+<p class="small">Zatiaľ nemáš pridanú žiadnu referenciu.</p>
+
+</div>
+
+</section>
+
+<section class="card" id="report">
+
+<h2>Priebežný report</h2>
+
+<div class="stats">
+
+<div class="stat">
+
+<span>Celkový počet kusov</span>
+
+<strong id="totalPieces">0</strong>
+
+</div>
+
+<div class="stat">
+
+<span>Odpracovaný čas</span>
+
+<strong id="totalTime">0:00</strong>
+
+</div>
+
+<div class="stat">
+
+<span>Plánovaný čas</span>
+
+<strong id="plannedTime">7:30</strong>
+
+</div>
+
+<div class="stat">
+
+<span>Rozdiel oproti plánu</span>
+
+<strong id="difference">-7:30</strong>
+
+</div>
+
+</div>
+
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+
+<div class="status" id="progressText">Zatiaľ bez záznamov.</div>
+
 </section>
 
 <section class="card">
- <h2 class="section-title">Súhrn plánu</h2>
- <div class="metrics">
-  <div class="metric"><small>Celkový počet kusov</small><strong id="totalPieces">0</strong></div>
-  <div class="metric"><small>Potrebný čas</small><strong id="totalHours">0 h</strong></div>
-  <div class="metric"><small>Rozdiel do konca zmeny</small><strong id="difference">7,5 h</strong></div>
- </div>
- <div class="progress-track"><div class="progress-fill" id="progress"></div></div>
- <div class="status" id="status">Zadaj výrobky a ich normy.</div>
+
+<h2>Prehľad podľa referencií</h2>
+
+<div id="summary"><p class="small">Report sa zobrazí po zadaní údajov.</p></div>
+
+<div class="actions no-print">
+
+<button class="primary" onclick="window.print()">Vytlačiť report</button>
+
+<button class="secondary" onclick="clearAll()">Vymazať všetky údaje</button>
+
+</div>
+
 </section>
-<footer>Údaje sa ukladajú iba v tomto zariadení a prehliadači.</footer>
+
 </main>
+
+<footer>Pracovný report • Údaje sa ukladajú v tomto zariadení.</footer>
+
 <script>
-const rowsEl=document.getElementById('rows');
-const availableEl=document.getElementById('available');
-const fmt=(n,d=2)=>new Intl.NumberFormat('sk-SK',{minimumFractionDigits:0,maximumFractionDigits:d}).format(n);
-function createRow(name='',norm='',qty=''){
- const row=document.createElement('div');row.className='product-row';
- row.innerHTML=`<input class="name" aria-label="Názov výrobku" placeholder="Výrobok" value="${escapeHtml(name)}"><input class="norm" aria-label="Norma v sekundách na kus" type="number" min="0" step="any" inputmode="decimal" placeholder="27" value="${norm}"><input class="qty" aria-label="Počet kusov" type="number" min="0" step="1" inputmode="numeric" placeholder="500" value="${qty}"><div class="result">0 h</div><button class="remove" aria-label="Odstrániť výrobok" title="Odstrániť">×</button>`;
- row.querySelectorAll('input').forEach(el=>el.addEventListener('input',calculate));
- row.querySelector('.remove').addEventListener('click',()=>{row.remove();calculate()});
- rowsEl.appendChild(row);calculate();
+
+let references = [];
+
+let nextId = 1;
+
+function formatTime(minutes){
+
+  minutes = Math.max(0, Math.floor(minutes));
+
+  const h = Math.floor(minutes / 60);
+
+  const m = minutes % 60;
+
+  return h + ":" + String(m).padStart(2,"0");
+
 }
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function escapeHTML(value){
+
+  return String(value).replace(/[&<>"']/g, c => ({
+
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+  })[c]);
+
+}
+
+function addReference(){
+
+  const name = document.getElementById("refName").value.trim();
+
+  const norm = Number(document.getElementById("refNorm").value);
+
+  if(!name || !Number.isFinite(norm) || norm <= 0){
+
+    alert("Vyplň názov referencie a platnú normu.");
+
+    return;
+
+  }
+
+  references.push({id:nextId++,name,norm,entries:[{pallet:"",pieces:""}]});
+
+  document.getElementById("refName").value="";
+
+  document.getElementById("refNorm").value="";
+
+  render();
+
+}
+
+function addEntry(id){
+
+  const ref = references.find(r=>r.id===id);
+
+  if(ref){ref.entries.push({pallet:"",pieces:""});render();}
+
+}
+
+function removeEntry(id,index){
+
+  const ref = references.find(r=>r.id===id);
+
+  if(ref){
+
+    ref.entries.splice(index,1);
+
+    if(ref.entries.length===0) ref.entries.push({pallet:"",pieces:""});
+
+    render();
+
+  }
+
+}
+
+function removeReference(id){
+
+  references=references.filter(r=>r.id!==id);
+
+  render();
+
+}
+
+function updateEntry(id,index,field,value){
+
+  const ref=references.find(r=>r.id===id);
+
+  if(ref) ref.entries[index][field]=value;
+
+  calculate();
+
+}
+
+function referenceData(ref){
+
+  const pieces=ref.entries.reduce((s,e)=>s+Math.max(0,Number(e.pieces)||0),0);
+
+  const exactMinutes=pieces*ref.norm/60;
+
+  const roundedMinutes=Math.floor(exactMinutes/5)*5;
+
+  return {pieces,exactMinutes,roundedMinutes};
+
+}
+
+function render(){
+
+  const container=document.getElementById("references");
+
+  if(!references.length){
+
+    container.innerHTML='<p class="small">Zatiaľ nemáš pridanú žiadnu referenciu.</p>';
+
+  }else{
+
+    container.innerHTML=references.map(ref=>{
+
+      const data=referenceData(ref);
+
+      return `
+
+      <div class="reference">
+
+        <div class="reference-head">
+
+          <h3>${escapeHTML(ref.name)}</h3>
+
+          <button class="danger no-print" onclick="removeReference(${ref.id})">Odstrániť</button>
+
+        </div>
+
+        <p class="small">Norma: ${ref.norm} sekúnd / kus</p>
+
+        ${ref.entries.map((entry,i)=>`
+
+          <div class="entry">
+
+            <div class="entry-grid">
+
+              <div>
+
+                <label>Číslo palety (nepovinné)</label>
+
+                <input value="${escapeHTML(entry.pallet)}" placeholder="Napr. 125"
+
+                oninput="updateEntry(${ref.id},${i},'pallet',this.value)">
+
+              </div>
+
+              <div>
+
+                <label>Počet kusov</label>
+
+                <input type="number" min="0" step="1" value="${escapeHTML(entry.pieces)}"
+
+                placeholder="Napr. 320"
+
+                oninput="updateEntry(${ref.id},${i},'pieces',this.value)">
+
+              </div>
+
+            </div>
+
+            <div class="actions no-print">
+
+              <button class="secondary" onclick="removeEntry(${ref.id},${i})">Odstrániť záznam</button>
+
+            </div>
+
+          </div>`).join("")}
+
+        <div class="actions no-print">
+
+          <button class="secondary" onclick="addEntry(${ref.id})">+ Pridať ďalší záznam / paletu</button>
+
+        </div>
+
+        <div class="result">
+
+          Spolu: ${data.pieces.toLocaleString("sk-SK")} kusov
+
+          • Čas: ${formatTime(data.roundedMinutes)} h
+
+        </div>
+
+      </div>`;
+
+    }).join("");
+
+  }
+
+  calculate();
+
+}
+
 function calculate(){
- let totalSeconds=0,totalPieces=0;
- [...rowsEl.children].forEach(row=>{
-  const norm=Number(row.querySelector('.norm').value)||0;
-  const qty=Number(row.querySelector('.qty').value)||0;
-  const seconds=(norm>0&&qty>0)?norm*qty:0;
-  totalSeconds+=seconds;totalPieces+=qty;
-  row.querySelector('.result').textContent=fmt(seconds/3600,3)+' h';
- });
- const hours=totalSeconds/3600,available=Math.max(0,Number(availableEl.value)||0),diff=available-hours;
- document.getElementById('totalPieces').textContent=fmt(totalPieces,0);
- document.getElementById('totalHours').textContent=fmt(hours,3)+' h';
- const diffEl=document.getElementById('difference');
- diffEl.textContent=(diff>=0?fmt(diff,3)+' h':'−'+fmt(-diff,3)+' h');
- const status=document.getElementById('status'),progress=document.getElementById('progress');
- const ratio=available>0?hours/available:0;
- progress.style.width=Math.min(100,ratio*100)+'%';
- progress.style.background=ratio>1?'var(--red)':'var(--accent)';
- status.className='status';
- if(totalSeconds===0)status.textContent='Zadaj výrobky, normy a počty kusov.';
- else if(available===0)status.textContent='Zadaj dostupný pracovný čas, aby bolo možné vyhodnotiť plán.';
- else if(diff>0.000001){status.textContent='Plán sa zmestí do zmeny. Zostáva '+fmt(diff,3)+' hod.';status.classList.add('ok');}
- else if(diff< -0.000001){status.textContent='Pozor: prekračuješ pracovný čas o '+fmt(-diff,3)+' hod.';status.classList.add('over');}
- else {status.textContent='Presne využiješ celý dostupný pracovný čas.';status.classList.add('ok');}
- save();
+
+  const planH=Math.max(0,Number(document.getElementById("planH").value)||0);
+
+  const planM=Math.max(0,Math.min(59,Number(document.getElementById("planM").value)||0));
+
+  const plan=planH*60+planM;
+
+  let totalPieces=0;
+
+  let totalMinutes=0;
+
+  const rows=references.map(ref=>{
+
+    const d=referenceData(ref);
+
+    totalPieces+=d.pieces;
+
+    totalMinutes+=d.roundedMinutes;
+
+    return `<tr>
+
+      <td>${escapeHTML(ref.name)}</td>
+
+      <td>${d.pieces.toLocaleString("sk-SK")}</td>
+
+      <td>${formatTime(d.roundedMinutes)}</td>
+
+    </tr>`;
+
+  });
+
+  const diff=totalMinutes-plan;
+
+  document.getElementById("totalPieces").textContent=totalPieces.toLocaleString("sk-SK");
+
+  document.getElementById("totalTime").textContent=formatTime(totalMinutes);
+
+  document.getElementById("plannedTime").textContent=formatTime(plan);
+
+  document.getElementById("difference").textContent=(diff>0?"+":diff<0?"-":"")+formatTime(Math.abs(diff));
+
+  const percent=plan>0?totalMinutes/plan*100:0;
+
+  document.getElementById("progressBar").style.width=Math.min(100,percent)+"%";
+
+  const progress=document.getElementById("progressText");
+
+  if(!totalPieces){
+
+    progress.textContent="Zatiaľ bez záznamov.";
+
+  }else if(diff<0){
+
+    progress.textContent="Do plánovaného času zostáva "+formatTime(-diff)+".";
+
+  }else if(diff===0){
+
+    progress.textContent="Plánovaný pracovný čas je splnený.";
+
+  }else{
+
+    progress.textContent="Plánovaný čas bol prekročený o "+formatTime(diff)+".";
+
+  }
+
+  document.getElementById("summary").innerHTML=references.length?
+
+    `<table><thead><tr><th>Referencia</th><th>Kusy</th><th>Čas</th></tr></thead>
+
+    <tbody>${rows.join("")}</tbody></table>
+
+    <p class="total">Celkom: ${formatTime(totalMinutes)} h</p>`:
+
+    '<p class="small">Report sa zobrazí po zadaní údajov.</p>';
+
+  save();
+
 }
+
 function save(){
- const data={available:availableEl.value,rows:[...rowsEl.children].map(r=>({name:r.querySelector('.name').value,norm:r.querySelector('.norm').value,qty:r.querySelector('.qty').value}))};
- try{localStorage.setItem('kontrolny-kalkulator-v1',JSON.stringify(data));}catch(e){}
+
+  try{
+
+    localStorage.setItem("pracovnyReport",JSON.stringify({
+
+      references,nextId,
+
+      planH:document.getElementById("planH").value,
+
+      planM:document.getElementById("planM").value
+
+    }));
+
+  }catch(e){}
+
 }
+
 function load(){
- try{
-  const data=JSON.parse(localStorage.getItem('kontrolny-kalkulator-v1')||'null');
-  if(data){availableEl.value=data.available??'7.5';(data.rows||[]).forEach(r=>createRow(r.name,r.norm,r.qty));}
- }catch(e){}
- if(!rowsEl.children.length){createRow('Výrobok A','27','500');createRow('Výrobok B','30','300');}
- calculate();
+
+  try{
+
+    const saved=JSON.parse(localStorage.getItem("pracovnyReport"));
+
+    if(saved){
+
+      references=Array.isArray(saved.references)?saved.references:[];
+
+      nextId=saved.nextId||1;
+
+      document.getElementById("planH").value=saved.planH??7;
+
+      document.getElementById("planM").value=saved.planM??30;
+
+    }
+
+  }catch(e){}
+
+  render();
+
 }
-document.getElementById('add').addEventListener('click',()=>createRow());
-document.getElementById('reset').addEventListener('click',()=>{
- if(!confirm('Naozaj chceš vymazať všetky výrobky a obnoviť kalkulátor?'))return;
- rowsEl.innerHTML='';availableEl.value='7.5';createRow();save();
-});
-availableEl.addEventListener('input',calculate);
+
+function clearAll(){
+
+  if(!confirm("Naozaj chceš vymazať celý pracovný report?"))return;
+
+  references=[];
+
+  nextId=1;
+
+  localStorage.removeItem("pracovnyReport");
+
+  render();
+
+}
+
+document.getElementById("planH").addEventListener("input",calculate);
+
+document.getElementById("planM").addEventListener("input",calculate);
+
 load();
+
 </script>
+
 </body>
+
 </html>
