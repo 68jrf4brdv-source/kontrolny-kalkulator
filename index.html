@@ -1,587 +1,328 @@
 <!DOCTYPE html>
-
 <html lang="sk">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <meta name="theme-color" content="#111827">
-
 <title>Pracovný report</title>
-
 <style>
-
 *{box-sizing:border-box}
-
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
-
 header{background:#111827;color:white;padding:22px 16px;text-align:center}
-
 header h1{margin:0 0 6px;font-size:23px}
-
 header p{margin:0;color:#cbd5e1;font-size:13px}
-
 main{max-width:760px;margin:auto;padding:16px}
-
 .card{background:white;border-radius:14px;padding:17px;margin-bottom:15px;box-shadow:0 2px 9px #0000000c}
-
 h2{font-size:17px;margin:0 0 14px}
-
 label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}
-
 input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:white}
-
 input:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
-
 button{border:0;border-radius:9px;padding:12px 14px;font-size:14px;font-weight:bold;cursor:pointer}
-
 .primary{background:#2563eb;color:white}
-
 .secondary{background:#e2e8f0;color:#172033}
-
 .danger{background:#fee2e2;color:#991b1b}
-
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
-
 .reference{border:1px solid #dbe3ee;border-radius:12px;padding:14px;margin-top:13px}
-
 .reference-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-
 .reference-head h3{margin:0;font-size:16px}
-
 .entry{background:#f8fafc;padding:12px;border-radius:9px;margin-top:10px}
-
 .entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-
 .small{font-size:12px;color:#64748b}
-
 .result{font-size:14px;font-weight:bold;margin-top:10px;color:#166534}
-
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-
 .stat{background:#f8fafc;padding:13px;border-radius:10px}
-
 .stat span{display:block;color:#64748b;font-size:12px}
-
 .stat strong{display:block;font-size:23px;margin-top:5px}
-
 .progress{height:11px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin-top:12px}
-
 .bar{height:100%;background:#2563eb;width:0%;transition:width .2s}
-
 .status{font-size:13px;margin-top:8px;font-weight:bold}
-
 table{width:100%;border-collapse:collapse;font-size:13px}
-
 td,th{padding:9px 5px;border-bottom:1px solid #e2e8f0;text-align:left}
-
 th{color:#64748b}
-
+td{word-break:break-word}
 .total{font-size:24px;font-weight:bold;color:#166534}
-
 footer{text-align:center;color:#94a3b8;font-size:12px;padding:20px}
-
 @media(max-width:420px){.entry-grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}
-
 @media print{
-
 body{background:white}
-
 header{background:white;color:black}
-
 header p{color:#555}
-
 .no-print,button{display:none!important}
-
 .card,.reference{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
-
 main{padding:0}
-
 }
-
 </style>
-
 </head>
-
 <body>
-
 <header>
-
 <h1>Pracovný report</h1>
-
 <p>Výpočet odpracovaného času podľa normy</p>
-
 </header>
-
 <main>
-
 <section class="card">
-
 <h2>Plánovaný pracovný čas</h2>
-
 <div class="entry-grid">
-
 <div>
-
 <label for="planH">Hodiny</label>
-
 <input id="planH" type="number" min="0" value="7">
-
 </div>
-
 <div>
-
 <label for="planM">Minúty</label>
-
 <input id="planM" type="number" min="0" max="59" value="30">
-
 </div>
-
 </div>
-
 </section>
 
 <section class="card no-print">
-
 <h2>Pridať referenciu</h2>
-
 <label for="refName">Názov / číslo referencie</label>
-
 <input id="refName" placeholder="Napr. A123">
-
 <label for="refNorm">Norma v sekundách na kus</label>
-
 <input id="refNorm" type="number" min="0.01" step="any" placeholder="Napr. 27">
-
 <div class="actions">
-
 <button class="primary" onclick="addReference()">+ Pridať referenciu</button>
-
 </div>
-
+<p class="small" id="refError" style="color:#991b1b;font-weight:bold"></p>
 </section>
 
 <section class="card">
-
 <h2>Výrobné záznamy</h2>
-
 <div id="references">
-
 <p class="small">Zatiaľ nemáš pridanú žiadnu referenciu.</p>
-
 </div>
-
 </section>
 
 <section class="card" id="report">
-
 <h2>Priebežný report</h2>
-
 <div class="stats">
-
 <div class="stat">
-
 <span>Celkový počet kusov</span>
-
 <strong id="totalPieces">0</strong>
-
 </div>
-
 <div class="stat">
-
 <span>Odpracovaný čas</span>
-
 <strong id="totalTime">0:00</strong>
-
 </div>
-
 <div class="stat">
-
 <span>Plánovaný čas</span>
-
 <strong id="plannedTime">7:30</strong>
-
 </div>
-
 <div class="stat">
-
 <span>Rozdiel oproti plánu</span>
-
 <strong id="difference">-7:30</strong>
-
 </div>
-
 </div>
-
 <div class="progress"><div class="bar" id="progressBar"></div></div>
-
 <div class="status" id="progressText">Zatiaľ bez záznamov.</div>
-
 </section>
 
 <section class="card">
-
 <h2>Prehľad podľa referencií</h2>
-
 <div id="summary"><p class="small">Report sa zobrazí po zadaní údajov.</p></div>
-
 <div class="actions no-print">
-
-<button class="primary" onclick="window.print()">Vytlačiť report</button>
-
-<button class="secondary" onclick="clearAll()">Vymazať všetky údaje</button>
-
+<button class="secondary" id="clearBtn" onclick="clearAll()">Vymazať všetky údaje</button>
 </div>
-
 </section>
-
 </main>
-
 <footer>Pracovný report • Údaje sa ukladajú v tomto zariadení.</footer>
 
 <script>
-
 let references = [];
-
 let nextId = 1;
 
 function formatTime(minutes){
-
   minutes = Math.max(0, Math.floor(minutes));
-
   const h = Math.floor(minutes / 60);
-
   const m = minutes % 60;
-
   return h + ":" + String(m).padStart(2,"0");
-
 }
 
 function escapeHTML(value){
-
   return String(value).replace(/[&<>"']/g, c => ({
-
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-
   })[c]);
-
 }
 
 function addReference(){
-
   const name = document.getElementById("refName").value.trim();
-
   const norm = Number(document.getElementById("refNorm").value);
-
   if(!name || !Number.isFinite(norm) || norm <= 0){
-
-    alert("Vyplň názov referencie a platnú normu.");
-
+    document.getElementById("refError").textContent="Vyplň názov referencie a platnú normu.";
     return;
-
   }
-
+  document.getElementById("refError").textContent="";
   references.push({id:nextId++,name,norm,entries:[{pallet:"",pieces:""}]});
-
   document.getElementById("refName").value="";
-
   document.getElementById("refNorm").value="";
-
   render();
-
 }
 
 function addEntry(id){
-
   const ref = references.find(r=>r.id===id);
-
   if(ref){ref.entries.push({pallet:"",pieces:""});render();}
-
 }
 
 function removeEntry(id,index){
-
   const ref = references.find(r=>r.id===id);
-
   if(ref){
-
     ref.entries.splice(index,1);
-
     if(ref.entries.length===0) ref.entries.push({pallet:"",pieces:""});
-
     render();
-
   }
-
 }
 
 function removeReference(id){
-
   references=references.filter(r=>r.id!==id);
-
   render();
-
 }
 
 function updateEntry(id,index,field,value){
-
   const ref=references.find(r=>r.id===id);
-
   if(ref) ref.entries[index][field]=value;
-
   calculate();
-
 }
 
 function referenceData(ref){
-
   const pieces=ref.entries.reduce((s,e)=>s+Math.max(0,Number(e.pieces)||0),0);
-
   const exactMinutes=pieces*ref.norm/60;
-
   const roundedMinutes=Math.floor(exactMinutes/5)*5;
-
-  return {pieces,exactMinutes,roundedMinutes};
-
+  const pallets=ref.entries.map(e=>String(e.pallet).trim()).filter(Boolean).join(", ");
+  return {pieces,exactMinutes,roundedMinutes,pallets};
 }
 
 function render(){
-
   const container=document.getElementById("references");
-
   if(!references.length){
-
     container.innerHTML='<p class="small">Zatiaľ nemáš pridanú žiadnu referenciu.</p>';
-
   }else{
-
     container.innerHTML=references.map(ref=>{
-
       const data=referenceData(ref);
-
       return `
-
       <div class="reference">
-
         <div class="reference-head">
-
           <h3>${escapeHTML(ref.name)}</h3>
-
           <button class="danger no-print" onclick="removeReference(${ref.id})">Odstrániť</button>
-
         </div>
-
         <p class="small">Norma: ${ref.norm} sekúnd / kus</p>
-
         ${ref.entries.map((entry,i)=>`
-
           <div class="entry">
-
             <div class="entry-grid">
-
               <div>
-
                 <label>Číslo palety (nepovinné)</label>
-
                 <input value="${escapeHTML(entry.pallet)}" placeholder="Napr. 125"
-
                 oninput="updateEntry(${ref.id},${i},'pallet',this.value)">
-
               </div>
-
               <div>
-
                 <label>Počet kusov</label>
-
                 <input type="number" min="0" step="1" value="${escapeHTML(entry.pieces)}"
-
                 placeholder="Napr. 320"
-
                 oninput="updateEntry(${ref.id},${i},'pieces',this.value)">
-
               </div>
-
             </div>
-
             <div class="actions no-print">
-
               <button class="secondary" onclick="removeEntry(${ref.id},${i})">Odstrániť záznam</button>
-
             </div>
-
           </div>`).join("")}
-
         <div class="actions no-print">
-
           <button class="secondary" onclick="addEntry(${ref.id})">+ Pridať ďalší záznam / paletu</button>
-
         </div>
-
         <div class="result">
-
           Spolu: ${data.pieces.toLocaleString("sk-SK")} kusov
-
           • Čas: ${formatTime(data.roundedMinutes)} h
-
         </div>
-
       </div>`;
-
     }).join("");
-
   }
-
   calculate();
-
 }
 
 function calculate(){
-
   const planH=Math.max(0,Number(document.getElementById("planH").value)||0);
-
   const planM=Math.max(0,Math.min(59,Number(document.getElementById("planM").value)||0));
-
   const plan=planH*60+planM;
-
   let totalPieces=0;
-
   let totalMinutes=0;
-
   const rows=references.map(ref=>{
-
     const d=referenceData(ref);
-
     totalPieces+=d.pieces;
-
     totalMinutes+=d.roundedMinutes;
-
     return `<tr>
-
       <td>${escapeHTML(ref.name)}</td>
-
+      <td>${escapeHTML(d.pallets||"–")}</td>
       <td>${d.pieces.toLocaleString("sk-SK")}</td>
-
       <td>${formatTime(d.roundedMinutes)}</td>
-
     </tr>`;
-
   });
-
   const diff=totalMinutes-plan;
-
   document.getElementById("totalPieces").textContent=totalPieces.toLocaleString("sk-SK");
-
   document.getElementById("totalTime").textContent=formatTime(totalMinutes);
-
   document.getElementById("plannedTime").textContent=formatTime(plan);
-
   document.getElementById("difference").textContent=(diff>0?"+":diff<0?"-":"")+formatTime(Math.abs(diff));
-
   const percent=plan>0?totalMinutes/plan*100:0;
-
   document.getElementById("progressBar").style.width=Math.min(100,percent)+"%";
-
   const progress=document.getElementById("progressText");
-
   if(!totalPieces){
-
     progress.textContent="Zatiaľ bez záznamov.";
-
   }else if(diff<0){
-
     progress.textContent="Do plánovaného času zostáva "+formatTime(-diff)+".";
-
   }else if(diff===0){
-
     progress.textContent="Plánovaný pracovný čas je splnený.";
-
   }else{
-
     progress.textContent="Plánovaný čas bol prekročený o "+formatTime(diff)+".";
-
   }
-
   document.getElementById("summary").innerHTML=references.length?
-
-    `<table><thead><tr><th>Referencia</th><th>Kusy</th><th>Čas</th></tr></thead>
-
+    `<table><thead><tr><th>Referencia</th><th>Palety</th><th>Kusy</th><th>Čas</th></tr></thead>
     <tbody>${rows.join("")}</tbody></table>
-
     <p class="total">Celkom: ${formatTime(totalMinutes)} h</p>`:
-
     '<p class="small">Report sa zobrazí po zadaní údajov.</p>';
-
   save();
-
 }
 
 function save(){
-
   try{
-
     localStorage.setItem("pracovnyReport",JSON.stringify({
-
       references,nextId,
-
       planH:document.getElementById("planH").value,
-
       planM:document.getElementById("planM").value
-
     }));
-
   }catch(e){}
-
 }
 
 function load(){
-
   try{
-
     const saved=JSON.parse(localStorage.getItem("pracovnyReport"));
-
     if(saved){
-
       references=Array.isArray(saved.references)?saved.references:[];
-
       nextId=saved.nextId||1;
-
       document.getElementById("planH").value=saved.planH??7;
-
       document.getElementById("planM").value=saved.planM??30;
-
     }
-
   }catch(e){}
-
   render();
-
 }
 
+let clearArmed=false;
 function clearAll(){
-
-  if(!confirm("Naozaj chceš vymazať celý pracovný report?"))return;
-
+  const btn=document.getElementById("clearBtn");
+  if(!clearArmed){
+    clearArmed=true;
+    btn.textContent="Klikni znova pre potvrdenie";
+    btn.className="danger";
+    setTimeout(()=>{clearArmed=false;btn.textContent="Vymazať všetky údaje";btn.className="secondary";},4000);
+    return;
+  }
+  clearArmed=false;
+  btn.textContent="Vymazať všetky údaje";
+  btn.className="secondary";
   references=[];
-
   nextId=1;
-
-  localStorage.removeItem("pracovnyReport");
-
+  try{localStorage.removeItem("pracovnyReport");}catch(e){}
   render();
-
 }
 
 document.getElementById("planH").addEventListener("input",calculate);
-
 document.getElementById("planM").addEventListener("input",calculate);
-
 load();
-
 </script>
-
 </body>
-
 </html>
