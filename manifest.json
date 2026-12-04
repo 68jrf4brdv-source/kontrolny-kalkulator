@@ -1,0 +1,9 @@
+{
+  "name": "Kontrolný kalkulátor",
+  "short_name": "Kontrolný plán",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "description": "Plánovanie kontrolného času podľa noriem."
+}

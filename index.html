@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kontrolný plán">
+<title>Kontrolný kalkulátor</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#2a3a53;--muted:#9aabc2;--text:#f4f7fb;--accent:#67d5b5;--red:#ff7777;--yellow:#f4c66a}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#101b2c 0,#0b1220 360px);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{width:min(980px,100%);margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.1;margin:4px 0 0;letter-spacing:-.04em}
+.sub{color:var(--muted);margin:7px 0 0;font-size:13px}
+.pill{border:1px solid #31564f;color:var(--accent);background:#14332f;padding:7px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.card{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 12px 30px #0002}
+.section-title{font-weight:750;margin:0 0 13px;font-size:15px}
+label{display:block;color:var(--muted);font-size:12px;font-weight:650;margin-bottom:7px}
+input{width:100%;min-width:0;background:#0d1727;color:var(--text);border:1px solid #344760;border-radius:11px;padding:12px;font:inherit;outline:none}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #67d5b522}
+input[type=number]{font-variant-numeric:tabular-nums}
+.hours-wrap{display:flex;align-items:center;gap:10px;max-width:260px}
+.hours-wrap input{font-size:21px;font-weight:750}
+.unit{color:var(--muted);font-size:13px}
+.table-head,.product-row{display:grid;grid-template-columns:minmax(90px,1.3fr) minmax(75px,.8fr) minmax(75px,.8fr) minmax(85px,.9fr) 36px;gap:8px;align-items:center}
+.table-head{color:var(--muted);font-size:11px;font-weight:700;padding:0 3px 8px}
+.product-row{padding:9px 0;border-top:1px solid #26364d}
+.product-row input{padding:10px 8px;font-size:14px}
+.product-row .result{font-weight:750;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.remove{border:0;background:#2c2430;color:#ff9b9b;border-radius:9px;width:34px;height:36px;font-size:20px;cursor:pointer}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+button{font:inherit;cursor:pointer}
+.primary,.secondary{border-radius:11px;padding:11px 14px;font-weight:750}
+.primary{border:0;background:var(--accent);color:#08221c}
+.secondary{border:1px solid #40536d;background:#1a2940;color:var(--text)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.metric{background:#0d1727;border:1px solid #26364d;border-radius:13px;padding:13px}
+.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.metric strong{font-size:clamp(17px,3.8vw,23px);font-variant-numeric:tabular-nums}
+.progress-track{height:11px;background:#26364d;border-radius:99px;overflow:hidden;margin:12px 0 7px}
+.progress-fill{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .2s}
+.status{font-size:13px;color:var(--muted)}
+.status.over{color:var(--red);font-weight:750}
+.status.ok{color:var(--accent);font-weight:750}
+.note{font-size:12px;color:var(--muted);margin:12px 2px 0}
+footer{text-align:center;color:#71839d;font-size:11px;margin:20px 0 0}
+@media(max-width:560px){
+ main{padding-left:12px;padding-right:12px}
+ .card{padding:14px}
+ .table-head,.product-row{grid-template-columns:minmax(75px,1.1fr) minmax(62px,.75fr) minmax(62px,.75fr) minmax(66px,.8fr) 32px;gap:5px}
+ .table-head{font-size:10px}
+ .product-row input{padding:10px 5px;font-size:13px}
+ .product-row .result{font-size:12px}
+ .remove{width:30px}
+ .metrics{grid-template-columns:1fr 1fr}
+ .metric:last-child{grid-column:span 2}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="eyebrow">Výrobný nástroj</div><h1>Kontrolný kalkulátor</h1><p class="sub">Plánovanie kontrolného času podľa noriem</p></div>
+ <span class="pill">BEZPLATNÁ VERZIA</span>
+</header>
+
+<section class="card">
+ <h2 class="section-title">Dostupný pracovný čas</h2>
+ <label for="available">Koľko hodín máš na kontrolu?</label>
+ <div class="hours-wrap"><input id="available" type="number" min="0" step="0.25" inputmode="decimal" value="7.5"><span class="unit">hodín</span></div>
+</section>
+
+<section class="card">
+ <h2 class="section-title">Kontrolované výrobky</h2>
+ <div class="table-head"><span>Výrobok</span><span>Norma<br>(s/kus)</span><span>Počet<br>kusov</span><span style="text-align:right">Čas (h)</span><span></span></div>
+ <div id="rows"></div>
+ <div class="actions">
+  <button class="primary" id="add">＋ Pridať výrobok</button>
+  <button class="secondary" id="reset">Vymazať všetko</button>
+ </div>
+ <p class="note">Čas sa počíta automaticky: norma × počet kusov ÷ 3 600.</p>
+</section>
+
+<section class="card">
+ <h2 class="section-title">Súhrn plánu</h2>
+ <div class="metrics">
+  <div class="metric"><small>Celkový počet kusov</small><strong id="totalPieces">0</strong></div>
+  <div class="metric"><small>Potrebný čas</small><strong id="totalHours">0 h</strong></div>
+  <div class="metric"><small>Rozdiel do konca zmeny</small><strong id="difference">7,5 h</strong></div>
+ </div>
+ <div class="progress-track"><div class="progress-fill" id="progress"></div></div>
+ <div class="status" id="status">Zadaj výrobky a ich normy.</div>
+</section>
+<footer>Údaje sa ukladajú iba v tomto zariadení a prehliadači.</footer>
+</main>
+<script>
+const rowsEl=document.getElementById('rows');
+const availableEl=document.getElementById('available');
+const fmt=(n,d=2)=>new Intl.NumberFormat('sk-SK',{minimumFractionDigits:0,maximumFractionDigits:d}).format(n);
+function createRow(name='',norm='',qty=''){
+ const row=document.createElement('div');row.className='product-row';
+ row.innerHTML=`<input class="name" aria-label="Názov výrobku" placeholder="Výrobok" value="${escapeHtml(name)}"><input class="norm" aria-label="Norma v sekundách na kus" type="number" min="0" step="any" inputmode="decimal" placeholder="27" value="${norm}"><input class="qty" aria-label="Počet kusov" type="number" min="0" step="1" inputmode="numeric" placeholder="500" value="${qty}"><div class="result">0 h</div><button class="remove" aria-label="Odstrániť výrobok" title="Odstrániť">×</button>`;
+ row.querySelectorAll('input').forEach(el=>el.addEventListener('input',calculate));
+ row.querySelector('.remove').addEventListener('click',()=>{row.remove();calculate()});
+ rowsEl.appendChild(row);calculate();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function calculate(){
+ let totalSeconds=0,totalPieces=0;
+ [...rowsEl.children].forEach(row=>{
+  const norm=Number(row.querySelector('.norm').value)||0;
+  const qty=Number(row.querySelector('.qty').value)||0;
+  const seconds=(norm>0&&qty>0)?norm*qty:0;
+  totalSeconds+=seconds;totalPieces+=qty;
+  row.querySelector('.result').textContent=fmt(seconds/3600,3)+' h';
+ });
+ const hours=totalSeconds/3600,available=Math.max(0,Number(availableEl.value)||0),diff=available-hours;
+ document.getElementById('totalPieces').textContent=fmt(totalPieces,0);
+ document.getElementById('totalHours').textContent=fmt(hours,3)+' h';
+ const diffEl=document.getElementById('difference');
+ diffEl.textContent=(diff>=0?fmt(diff,3)+' h':'−'+fmt(-diff,3)+' h');
+ const status=document.getElementById('status'),progress=document.getElementById('progress');
+ const ratio=available>0?hours/available:0;
+ progress.style.width=Math.min(100,ratio*100)+'%';
+ progress.style.background=ratio>1?'var(--red)':'var(--accent)';
+ status.className='status';
+ if(totalSeconds===0)status.textContent='Zadaj výrobky, normy a počty kusov.';
+ else if(available===0)status.textContent='Zadaj dostupný pracovný čas, aby bolo možné vyhodnotiť plán.';
+ else if(diff>0.000001){status.textContent='Plán sa zmestí do zmeny. Zostáva '+fmt(diff,3)+' hod.';status.classList.add('ok');}
+ else if(diff< -0.000001){status.textContent='Pozor: prekračuješ pracovný čas o '+fmt(-diff,3)+' hod.';status.classList.add('over');}
+ else {status.textContent='Presne využiješ celý dostupný pracovný čas.';status.classList.add('ok');}
+ save();
+}
+function save(){
+ const data={available:availableEl.value,rows:[...rowsEl.children].map(r=>({name:r.querySelector('.name').value,norm:r.querySelector('.norm').value,qty:r.querySelector('.qty').value}))};
+ try{localStorage.setItem('kontrolny-kalkulator-v1',JSON.stringify(data));}catch(e){}
+}
+function load(){
+ try{
+  const data=JSON.parse(localStorage.getItem('kontrolny-kalkulator-v1')||'null');
+  if(data){availableEl.value=data.available??'7.5';(data.rows||[]).forEach(r=>createRow(r.name,r.norm,r.qty));}
+ }catch(e){}
+ if(!rowsEl.children.length){createRow('Výrobok A','27','500');createRow('Výrobok B','30','300');}
+ calculate();
+}
+document.getElementById('add').addEventListener('click',()=>createRow());
+document.getElementById('reset').addEventListener('click',()=>{
+ if(!confirm('Naozaj chceš vymazať všetky výrobky a obnoviť kalkulátor?'))return;
+ rowsEl.innerHTML='';availableEl.value='7.5';createRow();save();
+});
+availableEl.addEventListener('input',calculate);
+load();
+</script>
+</body>
+</html>
