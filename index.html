@@ -19,6 +19,10 @@ main{max-width:760px;margin:auto;padding:16px}
 h2{font-size:17px;margin:0 0 14px}
 label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}
 input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:white}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#e2e8f0;color:#172033;padding:10px 14px;border-radius:20px;font-size:14px}
+.chip:active{background:#bfdbfe}
+input:disabled{background:#f1f5f9;color:#94a3b8}
 input:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
 button{border:0;border-radius:9px;padding:12px 14px;font-size:14px;font-weight:bold;cursor:pointer}
 .primary{background:#2563eb;color:white}
@@ -79,9 +83,23 @@ main{padding:0}
 <section class="card no-print">
 <h2>Pridať referenciu</h2>
 <label for="refName">Názov / číslo referencie</label>
-<input id="refName" placeholder="Napr. 21-66">
+<input id="refName" placeholder="Napr. A123">
+<label>Rýchly výber</label>
+<div class="chips" id="quickRefs"></div>
 <label for="refNorm">Norma v sekundách na kus</label>
 <input id="refNorm" type="number" min="0.01" step="any" placeholder="Napr. 27">
+<label>Alebo pevný čas (namiesto normy)</label>
+<div class="entry-grid">
+<div>
+<label for="fixH">Hodiny</label>
+<input id="fixH" type="number" min="0" step="1" placeholder="Napr. 1">
+</div>
+<div>
+<label for="fixM">Minúty</label>
+<input id="fixM" type="number" min="0" max="59" step="1" placeholder="Napr. 15">
+</div>
+</div>
+<p class="small">Vyplň buď normu v sekundách, alebo pevný čas. Nie oboje naraz.</p>
 <div class="actions">
 <button class="primary" onclick="addReference()">+ Pridať referenciu</button>
 </div>
@@ -147,17 +165,46 @@ function escapeHTML(value){
   })[c]);
 }
 
+function syncFields(){
+  const n=document.getElementById("refNorm");
+  const h=document.getElementById("fixH");
+  const m=document.getElementById("fixM");
+  const hasNorm=n.value.trim()!=="";
+  const hasFix=h.value.trim()!==""||m.value.trim()!=="";
+  n.disabled=hasFix;
+  h.disabled=hasNorm;
+  m.disabled=hasNorm;
+}
+
 function addReference(){
-  const name = document.getElementById("refName").value.trim();
-  const norm = Number(document.getElementById("refNorm").value);
-  if(!name || !Number.isFinite(norm) || norm <= 0){
-    document.getElementById("refError").textContent="Vyplň názov referencie a platnú normu.";
-    return;
+  const err=document.getElementById("refError");
+  const name=document.getElementById("refName").value.trim();
+  const nv=document.getElementById("refNorm").value.trim();
+  const hv=document.getElementById("fixH").value.trim();
+  const mv=document.getElementById("fixM").value.trim();
+  const hasFix=hv!==""||mv!=="";
+  if(!name){err.textContent="Vyplň názov referencie.";return;}
+  if(nv!==""&&hasFix){err.textContent="Vyplň len jedno: normu alebo pevný čas.";return;}
+  const ref={name,entries:[{pallet:"",pieces:""}]};
+  if(hasFix){
+    const h=Number(hv||0), m=Number(mv||0);
+    if(!Number.isFinite(h)||!Number.isFinite(m)||h<0||m<0||m>59||Math.floor(h)*60+Math.floor(m)<=0){
+      err.textContent="Zadaj platný pevný čas (minúty 0 až 59).";return;
+    }
+    ref.fixed=Math.floor(h)*60+Math.floor(m);
+  }else{
+    const norm=Number(nv);
+    if(!Number.isFinite(norm)||norm<=0){err.textContent="Vyplň normu v sekundách alebo pevný čas.";return;}
+    ref.norm=norm;
   }
-  document.getElementById("refError").textContent="";
-  references.push({id:nextId++,name,norm,entries:[{pallet:"",pieces:""}]});
+  err.textContent="";
+  ref.id=nextId++;
+  references.push(ref);
   document.getElementById("refName").value="";
   document.getElementById("refNorm").value="";
+  document.getElementById("fixH").value="";
+  document.getElementById("fixM").value="";
+  syncFields();
   render();
 }
 
@@ -188,8 +235,9 @@ function updateEntry(id,index,field,value){
 
 function referenceData(ref){
   const pieces=ref.entries.reduce((s,e)=>s+Math.max(0,Number(e.pieces)||0),0);
-  const exactMinutes=pieces*ref.norm/60;
-  const roundedMinutes=Math.floor(exactMinutes/5)*5;
+  const isFixed=Number.isFinite(ref.fixed);
+  const exactMinutes=isFixed?ref.fixed:pieces*ref.norm/60;
+  const roundedMinutes=isFixed?ref.fixed:Math.floor(exactMinutes/5)*5;
   const pallets=ref.entries.map(e=>String(e.pallet).trim()).filter(Boolean).join(", ");
   return {pieces,exactMinutes,roundedMinutes,pallets};
 }
@@ -207,7 +255,7 @@ function render(){
           <h3>${escapeHTML(ref.name)}</h3>
           <button class="danger no-print" onclick="removeReference(${ref.id})">Odstrániť</button>
         </div>
-        <p class="small">Norma: ${ref.norm} sekúnd / kus</p>
+        <p class="small">${Number.isFinite(ref.fixed)?"Pevný čas: "+formatTime(ref.fixed)+" h":"Norma: "+ref.norm+" sekúnd / kus"}</p>
         ${ref.entries.map((entry,i)=>`
           <div class="entry">
             <div class="entry-grid">
@@ -267,7 +315,7 @@ function calculate(){
   const percent=plan>0?totalMinutes/plan*100:0;
   document.getElementById("progressBar").style.width=Math.min(100,percent)+"%";
   const progress=document.getElementById("progressText");
-  if(!totalPieces){
+  if(!totalPieces&&!totalMinutes){
     progress.textContent="Zatiaľ bez záznamov.";
   }else if(diff<0){
     progress.textContent="Do plánovaného času zostáva "+formatTime(-diff)+".";
@@ -328,6 +376,23 @@ function clearAll(){
 
 document.getElementById("planH").addEventListener("input",calculate);
 document.getElementById("planM").addEventListener("input",calculate);
+const QUICK_REFS=["54-347","54-348","54-344","54-345","77-1","21-56","21-67","21-65","08046","08047","21-66","21-73"];
+(function(){
+  const box=document.getElementById("quickRefs");
+  QUICK_REFS.forEach(name=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="chip";
+    b.textContent=name;
+    b.addEventListener("click",()=>{
+      document.getElementById("refName").value=name;
+      const n=document.getElementById("refNorm");
+      (n.disabled?document.getElementById("fixH"):n).focus();
+    });
+    box.appendChild(b);
+  });
+})();
+["refNorm","fixH","fixM"].forEach(id=>document.getElementById(id).addEventListener("input",syncFields));
 load();
 </script>
 </body>
