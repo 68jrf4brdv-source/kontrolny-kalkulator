@@ -297,8 +297,6 @@ function calculate(){
   const rows=references.map(ref=>{
     const d=referenceData(ref);
     totalPieces+=d.pieces;
-    const resEl=document.getElementById("result-"+ref.id);
-    if(resEl) resEl.textContent="Spolu: "+d.pieces.toLocaleString("sk-SK")+" kusov • Čas: "+formatTime(d.roundedMinutes)+" h";
     totalMinutes+=d.roundedMinutes;
     return `<tr>
       <td>${escapeHTML(ref.name)}</td>
@@ -308,6 +306,23 @@ function calculate(){
     </tr>`;
   });
   const diff=totalMinutes-plan;
+  const remaining=plan-totalMinutes;
+  references.forEach(ref=>{
+    const el=document.getElementById("result-"+ref.id);
+    if(!el) return;
+    const d=referenceData(ref);
+    let text="Spolu: "+d.pieces.toLocaleString("sk-SK")+" kusov • Čas: "+formatTime(d.roundedMinutes)+" h";
+    if(plan>0){
+      if(remaining<=0){
+        text+=" (plán splnený)";
+      }else if(!Number.isFinite(ref.fixed)){
+        const target=Math.ceil((d.roundedMinutes+remaining)/5)*5;
+        const need=Math.max(0,Math.ceil(target*60/ref.norm-1e-9)-d.pieces);
+        text+=" (ešte treba "+need.toLocaleString("sk-SK")+" kusov)";
+      }
+    }
+    el.textContent=text;
+  });
   document.getElementById("totalPieces").textContent=totalPieces.toLocaleString("sk-SK");
   document.getElementById("totalTime").textContent=formatTime(totalMinutes);
   document.getElementById("plannedTime").textContent=formatTime(plan);
