@@ -22,6 +22,10 @@ input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-si
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{background:#e2e8f0;color:#172033;padding:10px 14px;border-radius:20px;font-size:14px}
 .chip:active{background:#bfdbfe}
+#newActions{display:none}
+main.sent .hide-on-sent{display:none}
+main.sent #sendActions{display:none}
+main.sent #newActions{display:flex}
 input:disabled{background:#f1f5f9;color:#94a3b8}
 input:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
 button{border:0;border-radius:9px;padding:12px 14px;font-size:14px;font-weight:bold;cursor:pointer}
@@ -61,12 +65,26 @@ main{padding:0}
 </style>
 </head>
 <body>
+<div id="nameGate" class="no-print" style="display:none;position:fixed;inset:0;z-index:100;background:#111827;align-items:center;justify-content:center;padding:16px">
+<div class="card" style="width:100%;max-width:400px;margin:0">
+<h2>Vitaj v aplikácii</h2>
+<p class="small">Pred prvým použitím zadaj svoje meno a priezvisko.</p>
+<label for="gateFirst">Meno</label>
+<input id="gateFirst" autocomplete="given-name" placeholder="Napr. Ján">
+<label for="gateLast">Priezvisko</label>
+<input id="gateLast" autocomplete="family-name" placeholder="Napr. Novák">
+<p class="small" id="gateErr" style="color:#991b1b;font-weight:bold"></p>
+<div class="actions">
+<button class="primary" onclick="confirmName()">Pokračovať</button>
+</div>
+</div>
+</div>
 <header>
 <h1>Pracovný report</h1>
 <p>Výpočet odpracovaného času podľa normy</p>
 </header>
-<main>
-<section class="card">
+<main id="mainView">
+<section class="card hide-on-sent">
 <h2>Plánovaný pracovný čas</h2>
 <div class="entry-grid">
 <div>
@@ -78,9 +96,11 @@ main{padding:0}
 <input id="planM" type="number" min="0" max="59" value="30">
 </div>
 </div>
+<label for="workerName">Meno pracovníka</label>
+<input id="workerName" placeholder="Napr. Ján">
 </section>
 
-<section class="card no-print">
+<section class="card no-print hide-on-sent">
 <h2>Pridať referenciu</h2>
 <label for="refName">Názov / číslo referencie</label>
 <input id="refName" placeholder="Napr. A123">
@@ -106,14 +126,14 @@ main{padding:0}
 <p class="small" id="refError" style="color:#991b1b;font-weight:bold"></p>
 </section>
 
-<section class="card">
+<section class="card hide-on-sent">
 <h2>Výrobné záznamy</h2>
 <div id="references">
 <p class="small">Zatiaľ nemáš pridanú žiadnu referenciu.</p>
 </div>
 </section>
 
-<section class="card" id="report">
+<section class="card hide-on-sent" id="report">
 <h2>Priebežný report</h2>
 <div class="stats">
 <div class="stat">
@@ -140,9 +160,15 @@ main{padding:0}
 <section class="card">
 <h2>Prehľad podľa referencií</h2>
 <div id="summary"><p class="small">Report sa zobrazí po zadaní údajov.</p></div>
-<div class="actions no-print">
-<button class="primary" onclick="window.print()">Vytlačiť report</button>
+<div class="actions no-print" id="sendActions">
+<button class="primary" onclick="sendReport()">Odoslať</button>
 <button class="secondary" id="clearBtn" onclick="clearAll()">Vymazať všetky údaje</button>
+<span class="small" id="mailMsg" style="width:100%;color:#991b1b;font-weight:bold"></span>
+</div>
+<div class="actions no-print" id="newActions">
+<p class="status" id="sentMsg" style="width:100%;margin:0"></p>
+<button class="primary" onclick="newReport()">Vytvoriť nový report</button>
+<button class="secondary" id="backBtn" onclick="backToEdit()" style="display:none">Späť na úpravu</button>
 </div>
 </section>
 </main>
@@ -150,6 +176,8 @@ main{padding:0}
 
 <script>
 let references = [];
+let sentMode = false;
+let sentOk = false;
 let nextId = 1;
 
 function formatTime(minutes){
@@ -352,7 +380,9 @@ function save(){
     localStorage.setItem("pracovnyReport",JSON.stringify({
       references,nextId,
       planH:document.getElementById("planH").value,
-      planM:document.getElementById("planM").value
+      planM:document.getElementById("planM").value,
+      workerName:document.getElementById("workerName").value,
+      sent:sentMode&&sentOk
     }));
   }catch(e){}
 }
@@ -365,9 +395,100 @@ function load(){
       nextId=saved.nextId||1;
       document.getElementById("planH").value=saved.planH??7;
       document.getElementById("planM").value=saved.planM??30;
+      document.getElementById("workerName").value=saved.workerName||"";
+      if(saved.sent){
+        sentOk=true;
+        sentMode=true;
+        document.getElementById("mainView").classList.add("sent");
+        const sm=document.getElementById("sentMsg");
+        sm.textContent="Report bol odoslaný.";
+        sm.style.color="#166534";
+      }
     }
   }catch(e){}
   render();
+}
+
+// Sem vlož adresu z Google Apps Script (Nasadiť → Webová aplikácia), napr. "https://script.google.com/macros/s/.../exec"
+const SHEET_URL="https://script.google.com/macros/s/AKfycbzUIKjaAiv964jK4mCiBjt1SCBcOb_4wp72COHDumjV9gk7VDeGKw_Sl8abFnpbelHZ/exec";
+
+function setMsg(text,ok){
+  const m=document.getElementById("mailMsg");
+  m.textContent=text;
+  m.style.color=ok?"#166534":"#991b1b";
+}
+
+function buildPayload(){
+  const planH=Math.max(0,Number(document.getElementById("planH").value)||0);
+  const planM=Math.max(0,Math.min(59,Number(document.getElementById("planM").value)||0));
+  const plan=planH*60+planM;
+  let totalPieces=0, totalMinutes=0;
+  const refs=references.map(ref=>{
+    const d=referenceData(ref);
+    totalPieces+=d.pieces;
+    totalMinutes+=d.roundedMinutes;
+    return {name:ref.name,pallets:d.pallets,pieces:d.pieces,time:formatTime(d.roundedMinutes)};
+  });
+  const diff=totalMinutes-plan;
+  return {
+    date:new Date().toLocaleDateString("sk-SK"),
+    name:document.getElementById("workerName").value.trim(),
+    refs,totalPieces,
+    totalTime:formatTime(totalMinutes),
+    plan:formatTime(plan),
+    diff:(diff>0?"+":diff<0?"-":"")+formatTime(Math.abs(diff))
+  };
+}
+
+function setSentMode(v){
+  sentMode=v;
+  document.getElementById("mainView").classList.toggle("sent",v);
+  save();
+}
+
+async function sendReport(){
+  if(!references.length){setMsg("Najprv pridaj aspoň jednu referenciu.",false);return;}
+  if(!document.getElementById("workerName").value.trim()){setMsg("Vyplň meno pracovníka.",false);return;}
+  setMsg("Odosielam…",true);
+  let ok=false, reason="";
+  if(!SHEET_URL){
+    reason="adresa tabuľky nie je nastavená";
+  }else{
+    try{
+      await fetch(SHEET_URL,{
+        method:"POST",
+        mode:"no-cors",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body:JSON.stringify(buildPayload())
+      });
+      ok=true;
+    }catch(e){
+      reason="skontroluj internet";
+    }
+  }
+  setMsg("",false);
+  const sm=document.getElementById("sentMsg");
+  sm.textContent=ok?"Report bol odoslaný.":"Report sa neodoslal ("+reason+").";
+  sm.style.color=ok?"#166534":"#991b1b";
+  document.getElementById("backBtn").style.display=ok?"none":"inline-block";
+  sentOk=ok;
+  setSentMode(true);
+  window.scrollTo(0,0);
+}
+
+function newReport(){
+  references=[];
+  nextId=1;
+  sentOk=false;
+  setSentMode(false);
+  render();
+  window.scrollTo(0,0);
+}
+
+function backToEdit(){
+  sentOk=false;
+  setSentMode(false);
+  window.scrollTo(0,0);
 }
 
 let clearArmed=false;
@@ -391,6 +512,7 @@ function clearAll(){
 
 document.getElementById("planH").addEventListener("input",calculate);
 document.getElementById("planM").addEventListener("input",calculate);
+document.getElementById("workerName").addEventListener("input",save);
 const QUICK_REFS=["54-347","54-348","54-344","54-345","77-1","21-56","21-67","21-65","08046","08047","21-66","21-73"];
 (function(){
   const box=document.getElementById("quickRefs");
@@ -408,7 +530,29 @@ const QUICK_REFS=["54-347","54-348","54-344","54-345","77-1","21-56","21-67","21
   });
 })();
 ["refNorm","fixH","fixM"].forEach(id=>document.getElementById(id).addEventListener("input",syncFields));
+function checkName(){
+  if(!document.getElementById("workerName").value.trim()){
+    document.getElementById("nameGate").style.display="flex";
+    document.getElementById("gateFirst").focus();
+  }
+}
+
+function confirmName(){
+  const f=document.getElementById("gateFirst").value.trim();
+  const l=document.getElementById("gateLast").value.trim();
+  if(f.length<2||l.length<2){
+    document.getElementById("gateErr").textContent="Vyplň meno aj priezvisko.";
+    return;
+  }
+  document.getElementById("workerName").value=f+" "+l;
+  document.getElementById("gateErr").textContent="";
+  document.getElementById("nameGate").style.display="none";
+  save();
+}
+
+document.getElementById("gateLast").addEventListener("keydown",e=>{if(e.key==="Enter")confirmName();});
 load();
+checkName();
 </script>
 </body>
 </html>
