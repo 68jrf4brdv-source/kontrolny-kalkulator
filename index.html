@@ -26,6 +26,7 @@ input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-si
 main.sent .hide-on-sent{display:none}
 main.sent #sendActions{display:none}
 main.sent #newActions{display:flex}
+header{position:relative}.keybtn{position:absolute;top:10px;right:10px;background:#1f2937;color:#fff;padding:8px 11px;font-size:18px}
 .step{display:flex;gap:8px}.step input{flex:1;min-width:0;text-align:center;font-size:20px;font-weight:bold}.step button{padding:0 16px;min-width:52px;font-size:22px}
 .entry-grid:has(.step){grid-template-columns:1fr}
 .chips.small-chips .chip{padding:7px 11px;font-size:13px}
@@ -100,6 +101,7 @@ main{padding:0}
 </div>
 </div>
 <header>
+<button class="keybtn no-print" onclick="openAdmin()" aria-label="Prihlásenie pre oprávnené osoby">🔑</button>
 <h1>Pracovný report</h1>
 <p>Výpočet odpracovaného času podľa normy</p>
 <div class="tools no-print">
@@ -202,6 +204,21 @@ main{padding:0}
 <div id="historyList" class="small">Zatiaľ nič.</div>
 </section>
 </main>
+<div id="admin" class="no-print" style="display:none;position:fixed;inset:0;z-index:120;background:#0b1220;overflow:auto;padding:16px">
+<div style="max-width:760px;margin:auto">
+<div class="card" id="adminLogin">
+<h2>🔑 Prihlásenie</h2>
+<label for="adminPin">Prístupový kód</label>
+<input id="adminPin" type="password" inputmode="numeric" autocomplete="off">
+<p class="small" id="adminErr" style="color:#991b1b;font-weight:bold"></p>
+<div class="actions"><button class="primary" onclick="adminLogin()">Prihlásiť</button><button class="secondary" onclick="closeAdmin()">Zavrieť</button></div>
+</div>
+<div id="adminView" style="display:none">
+<div class="actions" style="margin:0 0 12px"><button class="secondary" onclick="closeAdmin()">✕ Zavrieť</button><button class="secondary" onclick="adminLogout()">Odhlásiť</button></div>
+<div id="adminBody"></div>
+</div>
+</div>
+</div>
 <div id="snack" class="snack no-print" style="display:none"><span id="snackTxt"></span><button onclick="undo()">Späť</button></div>
 <div id="intro" class="no-print" style="display:none;position:fixed;inset:0;z-index:110;background:#111827;align-items:center;justify-content:center;padding:16px">
 <div class="card" style="width:100%;max-width:400px;margin:0">
@@ -585,8 +602,6 @@ function load(){
   render();
 }
 
-// Sem vlož adresu z Google Apps Script (Nasadiť → Webová aplikácia), napr. "https://script.google.com/macros/s/.../exec"
-const SHEET_URL="https://script.google.com/macros/s/AKfycbwWSlhhlxl0zNKV1WPH3zno6ldBfb2tBeI1L3AGflv3ntKU507V1vODVUlU8Bvx6Zyv/exec";
 
 function setMsg(text,ok){
   const m=document.getElementById("mailMsg");
@@ -616,18 +631,37 @@ function buildPayload(){
   };
 }
 
-function queueReport(p){
-  let q=[];try{q=JSON.parse(localStorage.getItem("pracovnyFronta"))||[];}catch(e){}
-  q.push(p);try{localStorage.setItem("pracovnyFronta",JSON.stringify(q));}catch(e){}
+const ADMIN_PIN="1234";
+let adminOn=false;
+function loadAll(){try{return JSON.parse(localStorage.getItem("pracovnyVsetkyReporty"))||[];}catch(e){return [];}}
+function storeReport(p){const a=loadAll();a.unshift(Object.assign({},p,{when:new Date().toISOString()}));try{localStorage.setItem("pracovnyVsetkyReporty",JSON.stringify(a));}catch(e){}}
+function openAdmin(){
+  document.getElementById("admin").style.display="block";
+  document.getElementById("adminPin").value="";
+  document.getElementById("adminErr").textContent="";
+  document.getElementById("adminLogin").style.display=adminOn?"none":"block";
+  document.getElementById("adminView").style.display=adminOn?"block":"none";
+  if(adminOn) showPeople();
 }
-async function flushQueue(){
-  if(!navigator.onLine||!SHEET_URL) return;
-  let q=[];try{q=JSON.parse(localStorage.getItem("pracovnyFronta"))||[];}catch(e){}
-  const left=[];
-  for(const p of q){
-    try{const r=await fetch(SHEET_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)});if(!r.ok)left.push(p);}catch(e){left.push(p);}
-  }
-  try{localStorage.setItem("pracovnyFronta",JSON.stringify(left));}catch(e){}
+function closeAdmin(){document.getElementById("admin").style.display="none";}
+function adminLogout(){adminOn=false;closeAdmin();}
+function adminLogin(){
+  if(document.getElementById("adminPin").value===ADMIN_PIN){adminOn=true;openAdmin();}
+  else document.getElementById("adminErr").textContent="Nesprávny kód.";
+}
+function nameKey(n){return String(n||"").trim().toLocaleLowerCase("sk");}
+function showPeople(){
+  const m=new Map();
+  loadAll().forEach(r=>{const k=nameKey(r.name);if(!m.has(k))m.set(k,{name:r.name,n:0});m.get(k).n++;});
+  document.getElementById("adminBody").innerHTML=m.size?'<div class="card"><h2>Pracovníci</h2>'+Array.from(m.entries()).map(([k,v])=>'<button class="secondary" style="width:100%;text-align:left;margin-bottom:8px" data-k="'+escapeHTML(k)+'" onclick="showPerson(this.dataset.k)">'+escapeHTML(v.name)+' <span class="small">• reportov: '+v.n+'</span></button>').join("")+'</div>':'<div class="card"><p class="small">Zatiaľ nebol odoslaný žiadny report.</p></div>';
+}
+function showPerson(k){
+  const list=loadAll().filter(r=>nameKey(r.name)===k);
+  const head='<div class="actions" style="margin:0 0 12px"><button class="secondary" onclick="showPeople()">← Všetci pracovníci</button></div><h2 style="color:#fff;margin:0 0 12px">'+escapeHTML(list[0]?list[0].name:"")+'</h2>';
+  document.getElementById("adminBody").innerHTML=head+list.map(r=>{
+    const rows=r.refs.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.pallets||"–")+'</td><td>'+escapeHTML(x.nonconf||"–")+'</td><td>'+Number(x.pieces).toLocaleString("sk-SK")+'</td><td>'+escapeHTML(x.time)+'</td></tr>').join("");
+    return '<div class="card"><h2>'+escapeHTML(new Date(r.when).toLocaleString("sk-SK"))+'</h2><table><thead><tr><th>Referencia</th><th>Palety</th><th>Nezhodné diely</th><th>Kusy</th><th>Čas</th></tr></thead><tbody>'+rows+'</tbody></table><p class="total" style="font-size:18px">Celkom: '+escapeHTML(r.totalTime)+' h <span class="small">(plán '+escapeHTML(r.plan)+', rozdiel '+escapeHTML(r.diff)+')</span></p></div>';
+  }).join("");
 }
 function pushHistory(p,status){
   let h=[];try{h=JSON.parse(localStorage.getItem("pracovnyHistoria"))||[];}catch(e){}
@@ -663,26 +697,8 @@ async function sendReport(){
   setMsg("Odosielam…",true);
   const payload=buildPayload();
   let ok=false, reason="", note="";
-  if(!SHEET_URL){
-    reason="adresa tabuľky nie je nastavená";
-  }else{
-    try{
-      const res=await fetch(SHEET_URL,{
-        method:"POST",
-        headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body:JSON.stringify(payload)
-      });
-      const txt=(await res.text()).trim();
-      if(res.ok&&txt==="OK"){
-        ok=true;
-      }else{
-        reason="odpoveď servera "+res.status+": "+txt.replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,120);
-      }
-    }catch(e){
-      if(!navigator.onLine){queueReport(payload);ok=true;note=" (uložené, odošle sa po pripojení)";}
-      else reason="chyba: "+(e&&e.message?e.message:e);
-    }
-  }
+  storeReport(payload);
+  ok=true;
   setMsg("",false);
   const sm=document.getElementById("sentMsg");
   sm.textContent=ok?"Odoslané "+new Date().toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})+" ✔"+note:"Report sa neodoslal ("+reason+").";
@@ -780,8 +796,6 @@ updateRefSteps();
 checkName();
 maybeIntro();
 renderHistory();
-flushQueue();
-window.addEventListener("online",flushQueue);
 </script>
 </body>
 </html>
