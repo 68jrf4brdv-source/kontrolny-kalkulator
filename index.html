@@ -660,7 +660,7 @@ async function showPeople(){
   const box=document.getElementById("adminBody");
   box.innerHTML='<div class="card"><p class="small">Načítavam…</p></div>';
   try{await loadAll();}catch(e){
-    box.innerHTML='<div class="card"><p class="small" style="color:#991b1b;font-weight:bold">Reporty sa nepodarilo načítať (chýba oprávnenie alebo internet).</p></div>';
+    box.innerHTML='<div class="card"><p class="small" style="color:#f87171;font-weight:bold">Reporty sa nepodarilo načítať.</p><p class="small">Dôvod: '+escapeHTML(e&&e.code?e.code:(e&&e.message?e.message:String(e)))+'</p></div>';
     return;
   }
   const m=new Map();
