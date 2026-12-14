@@ -660,7 +660,7 @@ async function showPeople(){
   const box=document.getElementById("adminBody");
   box.innerHTML='<div class="card"><p class="small">Načítavam…</p></div>';
   try{await loadAll();}catch(e){
-    box.innerHTML='<div class="card"><p class="small" style="color:#f87171;font-weight:bold">Reporty sa nepodarilo načítať.</p><p class="small">Dôvod: '+escapeHTML(e&&e.code?e.code:(e&&e.message?e.message:String(e)))+'</p></div>';
+    box.innerHTML='<div class="card"><p class="small" style="color:#f87171;font-weight:bold">Reporty sa nepodarilo načítať.</p><p class="small">Dôvod: '+escapeHTML(e&&e.code?e.code:(e&&e.message?e.message:String(e)))+'<br>Prihlásený ako: '+escapeHTML(window.fb&&window.fb.who?window.fb.who():'?')+'</p></div>';
     return;
   }
   const m=new Map();
@@ -834,6 +834,7 @@ window.fb={
   },
   async login(email,pw){await signInWithEmailAndPassword(auth,email,pw);},
   async logout(){await signOut(auth);},
+  who(){const u=auth.currentUser;return u?(u.isAnonymous?"anonymný používateľ":(u.email||"neznámy")):"nikto";},
   async list(){
     const snap=await getDocs(query(collection(db,"reports"),orderBy("createdAt","desc"),limit(500)));
     return snap.docs.map(d=>{const x=d.data();x.when=x.createdAt&&x.createdAt.toDate?x.createdAt.toDate().toISOString():x.when;return x;});
